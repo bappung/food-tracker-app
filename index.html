@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>วันนี้กินอะไร</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#ffc93c">
+<link rel="stylesheet" href="vendor/atropos/atropos.min.css">
+<style>
+/* Hallmark · shape: app screen · redesign: full · theme: brand (market colours the owner picked) · signature: the day's dish, eaten as you log */
+/* Hallmark · pre-emit critique: P4 H5 E4 S5 R4 V3 · weakest: V, tiles and bar are kept by request */
+/* Hallmark · waive 80 · the dish is a gauge of the day's logged kcal, the owner's chosen gimmick */
+:root {
+  --paper:oklch(97% .008 85); --surface:oklch(99% .006 85); --ink:oklch(24% .015 60); --sub:oklch(46% .018 60); --line:oklch(24% .015 60 / .14);
+  --mango:#ffc93c; --mango-ink:#3a2300; --tomato:oklch(56% .185 30); --plum:oklch(43% .11 355); --leaf:oklch(77% .12 130); --on-dark:oklch(98% .01 85);
+  --accent:var(--tomato); --on-accent:var(--on-dark);
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s6:24px;
+  --r-control:12px; --r-panel:20px;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --paper:oklch(20% .01 60); --surface:oklch(25% .012 60); --ink:oklch(95% .01 85); --sub:oklch(76% .015 85); --line:oklch(95% .01 85 / .14); --accent:oklch(72% .15 33); --on-accent:oklch(22% .05 30); }
+}
+* { box-sizing:border-box; }
+html, body { overflow-x:clip; }
+body { margin:0; background:var(--paper); color:var(--ink); font:400 16px/1.5 "Leelawadee UI", system-ui, sans-serif; }
+main { max-width:420px; margin:0 auto; padding:var(--s4) var(--s4) 96px; }
+h1 { font-size:20px; font-weight:600; margin:0; }
+h2 { font-size:16px; font-weight:600; margin:var(--s6) 0 var(--s2); }
+p { margin:0; }
+[hidden] { display:none !important; }
+header { display:flex; justify-content:space-between; align-items:baseline; gap:var(--s2); margin-bottom:var(--s3); }
+.small { font-size:14px; color:var(--sub); }
+
+#stage { width:100%; }
+.gauge { background:var(--mango); color:var(--mango-ink); border-radius:var(--r-panel); padding:var(--s3) var(--s4) var(--s4); text-align:center; }
+#dish figure { margin:0; }
+#dish figcaption { display:none; }
+#dish svg { display:block; width:100%; max-width:260px; height:auto; margin:0 auto; }
+.say { font-size:14px; }
+.bit { transition:opacity .25s, transform .25s; }
+.gone { opacity:0; transform:translateY(-10px); }
+#left { font-size:36px; font-weight:600; line-height:1.3; font-variant-numeric:tabular-nums; }
+#split { display:flex; gap:2px; height:14px; padding:2px; border-radius:999px; background:var(--surface); overflow:hidden; margin:var(--s2) 0 var(--s1); }
+#sum { font-size:14px; font-variant-numeric:tabular-nums; }
+
+button, input, select { font:inherit; color:inherit; width:100%; min-height:44px; border:1px solid var(--line); border-radius:var(--r-control); background:var(--surface); padding:var(--s2) var(--s3); }
+button { cursor:pointer; }
+button:active { transform:translateY(1px); }
+@media (hover:hover) { button:hover { border-color:var(--sub); } }
+:focus-visible { outline:3px solid var(--ink); outline-offset:2px; }
+label { display:block; font-size:14px; color:var(--sub); margin:var(--s3) 0 var(--s1); }
+.primary { background:var(--accent); border-color:var(--accent); color:var(--on-accent); font-weight:600; margin-top:var(--s4); }
+
+#meals { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--s2); }
+.tile { display:flex; flex-direction:column; align-items:flex-start; justify-content:space-between; min-height:112px; text-align:left; border:0; background:var(--m); color:var(--fg); }
+.tile span { font-size:13px; overflow-wrap:anywhere; }
+.tile strong { font-weight:600; }
+.tile b { font-size:28px; font-weight:600; line-height:1.2; font-variant-numeric:tabular-nums; }
+.tile.empty { background:var(--surface); color:var(--ink); border:2px dashed var(--m); }
+
+#suggest { display:grid; gap:var(--s1); margin-top:var(--s1); }
+#suggest button { text-align:left; font-size:14px; }
+fieldset { border:0; margin:0; padding:0; min-width:0; }
+.seg { display:flex; flex-wrap:wrap; gap:var(--s1); margin-top:var(--s3); }
+.seg button { flex:1 1 auto; width:auto; }
+.seg button[aria-pressed=true] { background:var(--ink); color:var(--paper); border-color:var(--ink); font-weight:600; }
+.part { display:flex; align-items:center; gap:var(--s2); padding:var(--s2) 0; border-top:1px solid var(--line); margin-top:var(--s2); }
+.part span { flex:1; min-width:0; }
+.part small { display:block; color:var(--sub); }
+.part button { width:44px; flex:none; padding:0; }
+.part b { min-width:2ch; text-align:center; font-variant-numeric:tabular-nums; }
+#composeTotal { font-size:28px; font-weight:600; margin-top:var(--s3); }
+#composeKeep { margin-top:var(--s2); }
+.fav { display:flex; gap:var(--s1); margin-bottom:var(--s1); }
+.fav button:first-child { text-align:left; }
+.fav button:last-child { width:auto; }
+#items { list-style:none; margin:0; padding:0; }
+#items li { display:flex; align-items:center; gap:var(--s3); padding:var(--s2) 0; border-top:1px solid var(--line); }
+#items span { flex:1; min-width:0; overflow-wrap:anywhere; }
+#items small { display:block; color:var(--sub); }
+#items button { width:auto; }
+
+.panel { background:var(--surface); border:1px solid var(--line); border-radius:var(--r-panel); padding:var(--s1) var(--s4) var(--s4); }
+.two { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:var(--s3); }
+.result { background:var(--mango); color:var(--mango-ink); border-radius:var(--r-panel); padding:var(--s4); margin-bottom:var(--s3); }
+.result p:first-child { font-size:36px; font-weight:600; line-height:1.3; font-variant-numeric:tabular-nums; }
+nav { position:fixed; inset:auto 0 0; max-width:420px; margin:0 auto; display:grid; grid-template-columns:repeat(3,1fr); gap:var(--s2); padding:var(--s2) var(--s4); background:var(--paper); border-top:1px solid var(--line); z-index:20; }
+nav button[aria-current=true] { background:var(--ink); color:var(--paper); border-color:var(--ink); font-weight:600; }
+@media (prefers-reduced-motion: reduce) { .bit { transition:none; } button:active { transform:none; } }
+/* faint scattered rice grains on the page only; panels stay solid */
+body { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cg fill='%23b08d4f' fill-opacity='.2'%3E%3Cellipse cx='18' cy='22' rx='6' ry='2.6' transform='rotate(35 18 22)'/%3E%3Cellipse cx='82' cy='12' rx='6' ry='2.6' transform='rotate(-20 82 12)'/%3E%3Cellipse cx='54' cy='58' rx='6' ry='2.6' transform='rotate(70 54 58)'/%3E%3Cellipse cx='104' cy='76' rx='6' ry='2.6' transform='rotate(15 104 76)'/%3E%3Cellipse cx='22' cy='94' rx='6' ry='2.6' transform='rotate(-55 22 94)'/%3E%3Cellipse cx='74' cy='104' rx='6' ry='2.6' transform='rotate(40 74 104)'/%3E%3C/g%3E%3C/svg%3E"); }
+</style>
+</head>
+<body>
+<main>
+  <section id="today">
+    <header><h1>วันนี้</h1><span class="small" id="streak"></span></header>
+    <div id="stage" class="atropos"><div class="atropos-scale"><div class="atropos-rotate"><div class="atropos-inner">
+      <div class="gauge">
+        <div id="dish">
+  <figure>
+    <svg viewBox="0 0 300 230" role="img" aria-label="ข้าวไข่ดาว">
+      <defs><mask id="bite0"><rect width="300" height="230" fill="white"/><path class="bite" fill="black" d="M230 106L242 126L225 131L251 143L234 151L252 170L300 175L300 100Z"/></mask></defs>
+      <g id="bowlfood"></g>
+      <g mask="url(#bite0)">
+        <path d="M38 126C42 184 84 212 150 212S258 184 262 126Z" fill="#d63f2e"/>
+        <rect x="34" y="119" width="232" height="13" rx="6" fill="#ef6a4c"/>
+        <rect x="118" y="207" width="64" height="13" rx="4" fill="#a52c20"/>
+      </g>
+      <g fill="#2b221c"><circle cx="122" cy="164" r="6"/><circle cx="178" cy="164" r="6"/></g>
+      <path class="mouth" fill="none" stroke="#2b221c" stroke-width="4" stroke-linecap="round" transform="translate(150 179)"/>
+      <g class="broken" fill="#ef6a4c" stroke="#2b221c" stroke-width="2"><path d="M231 119L242 126L225 131L251 143L234 151L250 168M234 151L222 162L232 170" fill="none"/><path d="M262 192l20-6-6 18Z"/><path d="M244 212l16-2-9 13Z"/></g>
+    </svg>
+    <figcaption>1. ข้าวไข่ดาว</figcaption>
+    <p class="say"></p>
+  </figure>
+  <figure data-plate="2" data-name="2. ข้าวกะเพราไก่ไข่ดาว" data-rim="#c2361f"></figure>
+  <figure data-plate="3" data-name="3. ข้าวมันไก่" data-rim="#1f8a63"></figure>
+
+  <figure>
+    <svg viewBox="0 0 300 230" role="img" aria-label="ก๋วยเตี๋ยวเรือ">
+      <defs>
+        <clipPath id="inside"><ellipse cx="150" cy="100" rx="108" ry="32"/></clipPath>
+        <mask id="bite1"><rect width="300" height="230" fill="white"/><path class="bite" fill="black" d="M232 70L242 89L227 93L251 104L236 113L262 135L300 135L300 55L232 55Z"/></mask>
+      </defs>
+      <g id="steam" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"><path d="M110 58q-14-16 0-30t0-24"/><path d="M150 52q-14-16 0-30t0-20"/><path d="M190 58q-14-16 0-30t0-24"/></g>
+      <g mask="url(#bite1)">
+        <ellipse cx="150" cy="100" rx="120" ry="40" fill="#2f5fb3"/>
+        <ellipse cx="150" cy="100" rx="108" ry="32" fill="#f3ead8"/>
+        <g clip-path="url(#inside)">
+          <g id="broth"><ellipse cx="150" cy="104" rx="108" ry="32" fill="#6b2f16"/><ellipse cx="128" cy="100" rx="30" ry="6" fill="#8a4222"/></g>
+        </g>
+        <g id="food1"></g>
+        <path d="M30 100C36 134 92 142 150 142S264 134 270 100C266 166 220 208 150 208S34 166 30 100Z" fill="#fbf8f0"/>
+        <path d="M44 146C70 164 110 170 150 170S230 164 256 146" fill="none" stroke="#2f5fb3" stroke-width="6"/>
+        <rect x="112" y="204" width="76" height="14" rx="5" fill="#2f5fb3"/>
+      </g>
+      <g fill="#2b221c"><circle cx="122" cy="182" r="6"/><circle cx="178" cy="182" r="6"/></g>
+      <path class="mouth" fill="none" stroke="#2b221c" stroke-width="4" stroke-linecap="round" transform="translate(150 192)"/>
+      <g class="broken" fill="#fbf8f0" stroke="#2b221c" stroke-width="2"><path d="M232 70L242 89L227 93L251 104L236 113L262 135M236 113L222 130L232 138L222 156" fill="none" stroke-linejoin="miter"/><path d="M262 196l20-6-6 18Z"/><path d="M240 212l16-2-9 13Z"/></g>
+    </svg>
+    <figcaption>6. ก๋วยเตี๋ยวเรือ</figcaption>
+    <p class="say"></p>
+  </figure>
+
+  <figure>
+    <svg viewBox="0 0 300 230" role="img" aria-label="ส้มตำกับข้าวเหนียว">
+      <defs><mask id="bite2"><rect width="300" height="230" fill="white"/><path class="bite" fill="black" d="M38 123L29 142L47 148L23 158L39 168L16 182L0 182L0 110L38 110Z"/></mask></defs>
+      <g mask="url(#bite2)">
+        <ellipse cx="112" cy="160" rx="106" ry="50" fill="#1f8a63"/>
+        <ellipse cx="112" cy="154" rx="92" ry="38" fill="#fbf8f0"/>
+      </g>
+      <g id="food2"></g>
+      <g fill="#2b221c"><circle cx="86" cy="196" r="5"/><circle cx="138" cy="196" r="5"/></g>
+      <path class="mouth" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" transform="translate(112 200) scale(.8)"/>
+      <g id="sticky" fill="#fffdf6" stroke="#cdbf9f" stroke-width="2"><path d="M216 106c-6-30 14-44 30-36 12-18 42-8 40 14 10 6 8 20 2 26Z"/></g>
+      <path d="M212 104h80l-8 80h-64Z" fill="#c98f45"/>
+      <path d="M214 126h76M216 148h72M219 168h66M232 106l4 76M252 106v76M272 106l-4 76" stroke="#9c6a2b" stroke-width="3" fill="none"/>
+      <rect x="208" y="100" width="88" height="12" rx="6" fill="#9c6a2b"/>
+      <g fill="#2b221c"><circle cx="237" cy="138" r="4"/><circle cx="267" cy="138" r="4"/></g>
+      <path class="mouth" fill="none" stroke="#2b221c" stroke-width="3" stroke-linecap="round" transform="translate(252 149) scale(.6)"/>
+      <g class="broken" fill="#fbf8f0" stroke="#2b221c" stroke-width="2"><path d="M38 123L29 142L47 148L23 158L39 168L16 182M39 168L52 175L46 184L58 192" fill="none" stroke-linejoin="miter"/><path d="M14 204l20 2-12 14Z"/><path d="M42 216l15-4-4 14Z"/></g>
+    </svg>
+    <figcaption>7. ส้มตำข้าวเหนียว</figcaption>
+    <p class="say"></p>
+  </figure>
+
+  <figure>
+    <svg viewBox="0 0 300 230" role="img" aria-label="หมูกระทะ">
+      <defs><mask id="bite8"><rect width="300" height="230" fill="white"/><path class="bite" fill="black" d="M240 87L250 103L233 108L257 119L242 128L246 148L300 165L300 60L240 60Z"/></mask></defs>
+      <path d="M60 130H240L220 216H80Z" fill="#b4532f"/>
+      <path d="M118 216v-18q32-22 64 0v18Z" fill="#3a1c10"/>
+      <g id="fire"><path d="M128 214q-6-16 8-26q0 10 8 10q-2-14 10-24q0 14 10 20q4-2 4-10q14 16 6 30Z" fill="#f2711c"/><path d="M140 214q-2-12 10-20q0 8 8 10q6 6 2 10Z" fill="#ffd23f"/></g>
+      <g mask="url(#bite8)">
+        <ellipse cx="150" cy="118" rx="125" ry="42" fill="#8f949c"/>
+        <ellipse cx="150" cy="115" rx="113" ry="34" fill="#e6c27e"/>
+        <path d="M78 118C82 52 218 52 222 118C196 142 104 142 78 118Z" fill="#4a4a52"/>
+        <path d="M150 72v60M120 78q-12 26-14 48M180 78q12 26 14 48" stroke="#6b6b75" stroke-width="3" fill="none"/>
+      </g>
+      <g id="food8"></g>
+      <g fill="#fff"><circle cx="124" cy="164" r="6"/><circle cx="176" cy="164" r="6"/></g>
+      <path class="mouth" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" transform="translate(150 172) scale(.8)"/>
+      <g id="smoke" fill="none" stroke="#7d746c" stroke-width="7" stroke-linecap="round"><path d="M112 66q-16-14 0-28t-2-24"/><path d="M150 54q-16-12 0-24t0-20"/><path d="M188 66q-16-14 0-28t-2-24"/><path d="M106 196q-22-6-26-24"/></g>
+      <g class="broken" fill="#8f949c" stroke="#2b221c" stroke-width="2"><path d="M240 87L250 103L233 108L257 119L242 128L246 146M233 108L220 116L228 126" fill="none"/><path d="M256 180l20-6-6 18Z"/><path d="M238 204l16-2-9 13Z"/></g>
+    </svg>
+    <figcaption>8. หมูกระทะ</figcaption>
+    <p class="say"></p>
+  </figure>
+        </div>
+        <p id="left"></p>
+        <div id="split" aria-hidden="true"></div>
+        <p id="sum"></p>
+      </div>
+    </div></div></div></div>
+    <button type="button" class="primary" id="setup" hidden>กรอกข้อมูลของฉันเพื่อตั้งเป้า</button>
+    <h2>มื้อของวันนี้</h2>
+    <div id="meals"></div>
+    <h2 id="itemsHead">รายการที่บันทึก</h2>
+    <ul id="items"></ul>
+  </section>
+
+  <section id="add" hidden>
+    <header><h1>เพิ่มอาหาร</h1></header>
+    <form class="panel" id="form">
+      <label for="meal">มื้อ</label><select id="meal"></select>
+      <div id="favsBox" hidden><label>จานประจำ กดครั้งเดียวบันทึกเลย</label><div id="favs"></div></div>
+      <div class="seg" id="mode"><button type="button" data-mode="search" aria-pressed="true">ค้นเมนู</button><button type="button" data-mode="compose" aria-pressed="false">ประกอบจาน</button></div>
+      <fieldset id="searchBox">
+      <label for="name">อาหาร (พิมพ์เพื่อค้นในตาราง)</label><input id="name" required autocomplete="off" placeholder="เช่น กะเพราไก่">
+      <div id="suggest"></div>
+      <div id="portionBox" hidden>
+        <label for="portion">กินกี่จาน</label>
+        <select id="portion"><option value="0.5">ครึ่งจาน</option><option value="1" selected>1 จาน</option><option value="1.5">1 จานครึ่ง</option><option value="2">2 จาน</option></select>
+      </div>
+      <label for="kcal">แคลอรี (kcal)</label><input id="kcal" type="number" min="1" max="10000" required inputmode="numeric">
+      <p class="small" id="ref" aria-live="polite"></p>
+      <button class="primary">บันทึก</button>
+      </fieldset>
+      <div id="composeBox" hidden>
+        <div class="seg" id="plates"></div>
+        <div id="parts"></div>
+        <label for="plateName">ชื่อจาน</label><input id="plateName">
+        <p id="composeTotal" aria-live="polite"></p>
+        <button type="button" class="primary" id="composeAdd">บันทึกจานนี้</button>
+        <button type="button" id="composeKeep">เก็บเป็นจานประจำ</button>
+        <p class="small" id="composeNote" aria-live="polite"></p>
+        <p class="small">ค่าต่อหน่วยจากศูนย์เบาหวานศิริราช ยกเว้นสามชั้นและส้มตำที่เป็นค่าประมาณ ยังไม่รวมน้ำจิ้มและน้ำซุป</p>
+      </div>
+    </form>
+  </section>
+
+  <section id="me" hidden>
+    <header><h1>ข้อมูลของฉัน</h1></header>
+    <div class="result"><p id="tdee"></p><p id="tdeeNote"></p></div>
+    <div class="panel">
+      <div class="two">
+        <div><label for="sex">เพศ (ใช้ในสูตร)</label><select id="sex"><option value="5">ชาย</option><option value="-161">หญิง</option></select></div>
+        <div><label for="age">อายุ (ปี)</label><input id="age" type="number" min="18" max="99" inputmode="numeric"></div>
+        <div><label for="height">ส่วนสูง (ซม.)</label><input id="height" type="number" min="100" max="230" inputmode="numeric"></div>
+        <div><label for="weight">น้ำหนัก (กก.)</label><input id="weight" type="number" min="30" max="250" step="0.1" inputmode="decimal"></div>
+      </div>
+      <label for="act">ออกกำลังกาย</label>
+      <select id="act">
+        <option value="1.2">แทบไม่ได้ออก</option>
+        <option value="1.375">1-3 วันต่อสัปดาห์</option>
+        <option value="1.55">3-5 วันต่อสัปดาห์</option>
+        <option value="1.725">6-7 วันต่อสัปดาห์</option>
+      </select>
+    </div>
+    <p class="small">ค่าประมาณจากสูตร Mifflin-St Jeor สำหรับอายุ 18 ปีขึ้นไป ข้อมูลเก็บในเครื่องนี้เท่านั้น</p>
+  </section>
+</main>
+
+<nav aria-label="เมนู">
+  <button type="button" data-tab="today" aria-current="true">วันนี้</button>
+  <button type="button" data-tab="add">เพิ่มอาหาร</button>
+  <button type="button" data-tab="me">ข้อมูลของฉัน</button>
+</nav>
+
+<script src="vendor/atropos/atropos.min.js"></script>
+<script src="dishes.js"></script>
+<script src="foods.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const fmt = n => n.toLocaleString('th-TH');
+const el = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
+const KEY = 'food-tracker';
+const FIELDS = ['sex','age','height','weight','act'];
+const MEALS = [['เช้า','--mango','--mango-ink'], ['กลางวัน','--tomato','--on-dark'], ['เย็น','--plum','--on-dark'], ['ของว่าง','--leaf','--mango-ink']];
+
+let data = { days:{}, profile:{}, dish:{} };
+try { data = { ...data, ...JSON.parse(localStorage.getItem(KEY)) }; } catch {}
+const save = () => localStorage.setItem(KEY, JSON.stringify(data));
+
+// local calendar date, so a new day starts at local midnight
+const dateKey = (back = 0) => {
+  const d = new Date();
+  d.setDate(d.getDate() - back);
+  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+};
+
+// one dish per day, picked at random, never the same as the day before
+function dishOfDay() {
+  const day = dateKey();
+  const dishes = document.querySelectorAll('#dish > figure');
+  if (!(data.dish[day] < dishes.length)) {
+    const choices = [...dishes.keys()].filter(i => i !== data.dish[dateKey(1)]);
+    data.dish[day] = choices[Math.floor(Math.random() * choices.length)];
+    save();
+  }
+  dishes.forEach((dish, i) => dish.hidden = i !== data.dish[day]);
+}
+
+function target() {
+  const p = data.profile;
+  const [a, h, w] = [p.age, p.height, p.weight].map(Number);
+  if (!(a >= 18 && a <= 99 && h >= 100 && h <= 230 && w >= 30 && w <= 250)) return 0;
+  return Math.round((10*w + 6.25*h - 5*a + Number(p.sex)) * Number(p.act));
+}
+
+function streak() {
+  const logged = back => data.days[dateKey(back)]?.length;
+  let count = 0;
+  for (let back = logged(0) ? 0 : 1; logged(back); back++) count++;
+  return count;
+}
+
+function render() {
+  dishOfDay();
+  const day = dateKey();
+  const items = data.days[day] || [];
+  const total = items.reduce((s, m) => s + m.kcal, 0);
+  const goal = target();
+
+  drawFood(goal ? total / goal * 100 : 0);
+  $('left').textContent = !goal ? `กินแล้ว ${fmt(total)} kcal` : total > goal ? `เกิน ${fmt(total - goal)} kcal` : `เหลือ ${fmt(goal - total)} kcal`;
+  $('sum').textContent = goal ? `กินแล้ว ${fmt(total)} จาก ${fmt(goal)} kcal` : 'ยังไม่ได้ตั้งเป้า';
+  $('setup').hidden = Boolean(goal);
+  $('streak').textContent = streak() ? `บันทึกต่อเนื่อง ${streak()} วัน` : '';
+  $('tdee').textContent = goal ? `${fmt(goal)} kcal` : 'กรอกให้ครบ';
+  $('tdeeNote').textContent = goal ? 'กินประมาณนี้ต่อวัน น้ำหนักจะคงที่' : 'อายุ ส่วนสูง และน้ำหนัก';
+
+  const parts = [], tiles = [];
+  for (const [meal, bg, fg] of MEALS) {
+    const mine = items.filter(m => m.meal === meal);
+    const sum = mine.reduce((s, m) => s + m.kcal, 0);
+    if (goal && sum) {
+      const part = el('div', '');
+      part.style.background = `var(${bg})`;
+      part.style.width = sum / Math.max(goal, total) * 100 + '%';
+      parts.push(part);
+    }
+    const tile = el('button', '');
+    tile.type = 'button';
+    tile.className = mine.length ? 'tile' : 'tile empty';
+    tile.style.setProperty('--m', `var(${bg})`);
+    tile.style.setProperty('--fg', `var(${fg})`);
+    const text = el('span', '');
+    text.append(el('strong', meal), el('br', ''), mine.map(m => m.name).join(', ') || 'แตะเพื่อเพิ่ม');
+    tile.append(text, el('b', fmt(sum)));
+    tile.onclick = () => { $('meal').value = meal; show('add'); };
+    tiles.push(tile);
+  }
+  $('split').replaceChildren(...parts);
+  $('meals').replaceChildren(...tiles);
+
+  $('itemsHead').hidden = !items.length;
+  $('items').replaceChildren(...items.map((item, index) => {
+    const li = el('li', '');
+    const name = el('span', item.name);
+    name.append(el('small', item.meal));
+    const del = el('button', 'ลบ');
+    del.type = 'button';
+    del.setAttribute('aria-label', `ลบ ${item.name}`);
+    del.onclick = () => { items.splice(index, 1); save(); render(); };
+    li.append(name, el('strong', fmt(item.kcal)), del);
+    return li;
+  }));
+}
+
+function show(tab) {
+  for (const s of ['today','add','me']) $(s).hidden = s !== tab;
+  document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === tab));
+  scrollTo(0, 0);
+}
+
+for (const [meal] of MEALS) $('meal').append(el('option', meal));
+for (const id of FIELDS) {
+  if (data.profile[id]) $(id).value = data.profile[id];
+  else if (id === 'sex' || id === 'act') data.profile[id] = $(id).value;
+  $(id).oninput = () => { data.profile[id] = $(id).value; save(); render(); };
+}
+document.querySelector('nav').onclick = e => e.target.dataset.tab && show(e.target.dataset.tab);
+$('setup').onclick = () => show('me');
+// food lookup: values come from foods.js, anything not listed is typed in by hand
+let picked = null;
+const plain = s => s.replace(/กระเพรา/g, 'กะเพรา').replace(/ราด|ผัด|\s/g, '');
+const fill = () => {
+  $('kcal').value = Math.round(picked.kcal * Number($('portion').value));
+  $('ref').textContent = `จากตารางกรมอนามัย (2551): 1 จาน ${picked.grams} กรัม = ${picked.kcal} kcal`;
+};
+function unpick() {
+  picked = null;
+  $('portionBox').hidden = true;
+  $('portion').value = '1';
+  $('suggest').replaceChildren();
+  $('ref').textContent = '';
+}
+$('name').oninput = () => {
+  if (picked) $('kcal').value = '';
+  unpick();
+  const q = plain($('name').value);
+  if (q.length < 2) return;
+  const found = FOODS.filter(f => plain(f.name).includes(q)).slice(0, 8);
+  if (!found.length) $('ref').textContent = 'ไม่มีในตาราง กรอกแคลเองได้';
+  $('suggest').replaceChildren(...found.map(food => {
+    const b = el('button', `${food.name} ${fmt(food.kcal)} kcal`);
+    b.type = 'button';
+    b.onclick = () => { unpick(); picked = food; $('name').value = food.name; $('portionBox').hidden = false; fill(); };
+    return b;
+  }));
+};
+$('portion').onchange = () => { if (picked) fill(); };
+$('form').onsubmit = e => {
+  e.preventDefault();
+  const name = $('name').value.trim();
+  if (!name) return;
+  (data.days[dateKey()] ||= []).push({ meal: $('meal').value, name, kcal: Math.round(Number($('kcal').value)) });
+  save(); render();
+  $('name').value = $('kcal').value = '';
+  unpick();
+  show('today');
+};
+document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+render();
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) Atropos({ el: $('stage'), shadow: false, highlight: false, rotateXMax: 6, rotateYMax: 6 });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+<script src="compose.js"></script>
+</body>
+</html>
