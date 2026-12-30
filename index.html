@@ -77,6 +77,8 @@ fieldset { border:0; margin:0; padding:0; min-width:0; }
 .fav { display:flex; gap:var(--s1); margin-bottom:var(--s1); }
 .fav button:first-child { text-align:left; }
 .fav button:last-child { width:auto; }
+#ref { margin-top:var(--s3); }
+#google { display:block; margin-top:var(--s2); padding:var(--s2) var(--s3); min-height:44px; line-height:28px; text-align:center; color:inherit; border:1px solid var(--line); border-radius:var(--r-control); }
 #items { list-style:none; margin:0; padding:0; }
 #items li { display:flex; align-items:center; gap:var(--s3); padding:var(--s2) 0; border-top:1px solid var(--line); }
 #items span { flex:1; min-width:0; overflow-wrap:anywhere; }
@@ -217,6 +219,7 @@ body { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
       </div>
       <label for="kcal">แคลอรี (kcal)</label><input id="kcal" type="number" min="1" max="10000" required inputmode="numeric">
       <p class="small" id="ref" aria-live="polite"></p>
+      <a id="google" target="_blank" rel="noopener" hidden>ค้นแคลใน Google</a>
       <button class="primary">บันทึก</button>
       </fieldset>
       <div id="composeBox" hidden>
@@ -375,12 +378,14 @@ for (const id of FIELDS) {
 }
 document.querySelector('nav').onclick = e => e.target.dataset.tab && show(e.target.dataset.tab);
 $('setup').onclick = () => show('me');
-// food lookup: values come from foods.js, anything not listed is typed in by hand
+// food lookup: the health department table (foods.js) plus dishes this person has typed in before
 let picked = null;
-const plain = s => s.replace(/กระเพรา/g, 'กะเพรา').replace(/ราด|ผัด|\s/g, '');
+const plain = s => s.replace(/กระเพรา/g, 'กะเพรา').replace(/ราด|ผัด|\s/g, '').toLowerCase();
 const fill = () => {
   $('kcal').value = Math.round(picked.kcal * Number($('portion').value));
-  $('ref').textContent = `จากตารางกรมอนามัย (2551): 1 จาน ${picked.grams} กรัม = ${picked.kcal} kcal`;
+  $('ref').textContent = picked.grams
+    ? `จากตารางกรมอนามัย (2551): 1 จาน ${picked.grams} กรัม = ${picked.kcal} kcal`
+    : `เมนูที่เคยกรอกเอง: 1 จาน = ${picked.kcal} kcal`;
 };
 function unpick() {
   picked = null;
@@ -388,14 +393,19 @@ function unpick() {
   $('portion').value = '1';
   $('suggest').replaceChildren();
   $('ref').textContent = '';
+  $('google').hidden = true;
 }
 $('name').oninput = () => {
   if (picked) $('kcal').value = '';
   unpick();
   const q = plain($('name').value);
   if (q.length < 2) return;
-  const found = FOODS.filter(f => plain(f.name).includes(q)).slice(0, 8);
-  if (!found.length) $('ref').textContent = 'ไม่มีในตาราง กรอกแคลเองได้';
+  const found = [...(data.foods || []), ...FOODS].filter(f => plain(f.name).includes(q)).slice(0, 8);
+  if (!found.length) {
+    $('ref').textContent = 'ไม่มีในตาราง ค้นแล้วกรอกเอง แอพจะจำไว้ให้';
+    $('google').href = 'https://www.google.com/search?q=' + encodeURIComponent($('name').value.trim() + ' กี่แคล');
+    $('google').hidden = false;
+  }
   $('suggest').replaceChildren(...found.map(food => {
     const b = el('button', `${food.name} ${fmt(food.kcal)} kcal`);
     b.type = 'button';
@@ -408,7 +418,10 @@ $('form').onsubmit = e => {
   e.preventDefault();
   const name = $('name').value.trim();
   if (!name) return;
-  (data.days[dateKey()] ||= []).push({ meal: $('meal').value, name, kcal: Math.round(Number($('kcal').value)) });
+  const kcal = Math.round(Number($('kcal').value));
+  (data.days[dateKey()] ||= []).push({ meal: $('meal').value, name, kcal });
+  // remember what was typed by hand, newest value wins
+  if (!picked && !FOODS.some(f => f.name === name)) data.foods = [{ name, kcal }, ...(data.foods || []).filter(f => f.name !== name)];
   save(); render();
   $('name').value = $('kcal').value = '';
   unpick();
